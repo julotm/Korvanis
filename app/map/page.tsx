@@ -18,6 +18,7 @@ export default function MapPage() {
       .select("club")
       .eq("status", "open")
       .eq("kind", "sell")
+      .eq("category", "club")
       .gte("event_date", today)
       .then(({ data }) => {
         const c: Record<string, number> = {};
@@ -57,7 +58,7 @@ export default function MapPage() {
         if (n) {
           const a = document.createElement("a");
           a.className = "btn small";
-          a.href = `/?club=${encodeURIComponent(club)}`;
+          a.href = `/soirees?club=${encodeURIComponent(club)}`;
           a.textContent = t("map_see");
           el.append(a);
         }
@@ -81,7 +82,7 @@ export default function MapPage() {
         {[...CLUBS]
           .sort((a, b) => (counts?.[b] || 0) - (counts?.[a] || 0))
           .map((c) => (
-            <Link key={c} href={`/?club=${encodeURIComponent(c)}`}>
+            <Link key={c} href={`/soirees?club=${encodeURIComponent(c)}`}>
               {c}
               <span>{counts?.[c] || 0}</span>
             </Link>

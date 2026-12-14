@@ -2,6 +2,7 @@
 import Link from "next/link";
 import { useT } from "@/lib/i18n";
 import { CONTACT_EMAIL } from "@/lib/config";
+import Logo from "./Logo";
 
 export default function Footer() {
   const { t } = useT();
@@ -10,13 +11,13 @@ export default function Footer() {
       <div className="foot-in">
         <div>
           <div className="foot-logo">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src="/logo.svg" alt="Korvanis" />
+            <Logo size={64} />
           </div>
           <p>{t("footer")}</p>
         </div>
         <div className="foot-links">
-          <Link href="/map">{t("nav_map")}</Link>
+          <Link href="/taxi">{t("nav_taxi")}</Link>
+          <Link href="/soirees">{t("nav_party")}</Link>
           <Link href="/faq">{t("footer_faq")}</Link>
           <a href={`mailto:${CONTACT_EMAIL}`}>{t("footer_contact")}</a>
         </div>

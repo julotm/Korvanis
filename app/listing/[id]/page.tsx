@@ -3,7 +3,10 @@ import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { supabase } from "@/lib/supabase";
-import { eur, fmtDate, Listing } from "@/lib/util";
+import { eur, fmtDate, hhmm, Listing, mins } from "@/lib/util";
+import TaxiTicket from "@/components/TaxiTicket";
+import TaxiCard from "@/components/TaxiCard";
+import { useRoute } from "@/components/TaxiRoute";
 import { useT } from "@/lib/i18n";
 import { notify } from "@/lib/notify";
 import BigTicket from "@/components/BigTicket";
@@ -14,6 +17,7 @@ export default function ListingPage() {
   const { id } = useParams<{ id: string }>();
   const router = useRouter();
   const { t, lang } = useT();
+  const route = useRoute();
   const [l, setL] = useState<Listing | null>(null);
   const [uid, setUid] = useState<string | null>(null);
   const [rating, setRating] = useState<{ avg: number; n: number } | null>(null);
@@ -40,16 +44,37 @@ export default function ListingPage() {
         const listing = data as unknown as Listing;
         setL(listing);
         const today = new Date().toISOString().slice(0, 10);
-        supabase
-          .from("listings")
-          .select("*, profiles(pseudo)")
-          .eq("status", "open")
-          .eq("club", listing.club)
-          .gte("event_date", today)
-          .neq("id", listing.id)
-          .order("event_date", { ascending: true })
-          .limit(3)
-          .then(({ data: m }) => setMore((m as unknown as Listing[]) || []));
+        if (listing.category === "taxi") {
+          // trajets du même jour, même sens, à moins de 3 h
+          supabase
+            .from("listings")
+            .select("*, profiles(pseudo)")
+            .eq("status", "open")
+            .eq("category", "taxi")
+            .eq("direction", listing.direction)
+            .eq("event_date", listing.event_date)
+            .neq("id", listing.id)
+            .order("depart_time", { ascending: true })
+            .then(({ data: m }) =>
+              setMore(
+                ((m as unknown as Listing[]) || []).filter(
+                  (x) => Math.abs(mins(x.depart_time) - mins(listing.depart_time)) <= 180
+                )
+              )
+            );
+        } else {
+          supabase
+            .from("listings")
+            .select("*, profiles(pseudo)")
+            .eq("status", "open")
+            .eq("category", "club")
+            .eq("club", listing.club)
+            .gte("event_date", today)
+            .neq("id", listing.id)
+            .order("event_date", { ascending: true })
+            .limit(3)
+            .then(({ data: m }) => setMore((m as unknown as Listing[]) || []));
+        }
         const { data: rv } = await supabase
           .from("reviews")
           .select("rating")
@@ -111,12 +136,19 @@ export default function ListingPage() {
   const isOpen = l.status === "open" && !past;
 
   const link = typeof window !== "undefined" ? window.location.href : "";
+  const taxi = l.category === "taxi";
   const shareText =
-    t("share_text", {
-      club: l.club,
-      date: fmtDate(l.event_date, lang),
-      price: eur(l.price_cents),
-    }) +
+    (taxi
+      ? t("share_text_taxi", {
+          route: route(l).join(" → "),
+          date: fmtDate(l.event_date, lang),
+          time: hhmm(l.depart_time),
+        })
+      : t("share_text", {
+          club: l.club,
+          date: fmtDate(l.event_date, lang),
+          price: eur(l.price_cents),
+        })) +
     "\n" +
     link;
 
@@ -131,12 +163,12 @@ export default function ListingPage() {
   return (
     <>
       <p>
-        <Link href="/">{t("back")}</Link>
+        <Link href={taxi ? "/taxi" : "/soirees"}>{t("back")}</Link>
       </p>
-      <span className={`tag ${l.kind}`}>
-        {l.kind === "sell" ? t("for_sale_tag") : t("wanted_tag")}
+      <span className={`tag ${taxi ? "sell" : l.kind}`}>
+        {taxi ? t("taxi_tag") : l.kind === "sell" ? t("for_sale_tag") : t("wanted_tag")}
       </span>
-      <BigTicket
+      {taxi ? <TaxiTicket l={l} /> : <BigTicket
         club={l.club}
         eventName={l.event_name}
         date={l.event_date}
@@ -144,12 +176,12 @@ export default function ListingPage() {
         face_cents={l.face_cents}
         quantity={l.quantity}
         kind={l.kind}
-      />
+      />}
       {l.note && <p style={{ fontWeight: 600 }}>{l.note}</p>}
       <PersonCard
         userId={l.user_id}
         pseudo={l.profiles?.pseudo ?? "—"}
-        label={l.kind === "sell" ? t("seller_label") : t("buyer_label")}
+        label={taxi ? undefined : l.kind === "sell" ? t("seller_label") : t("buyer_label")}
       />
 
       {!isOpen && <p className="notice">{t("closed_notice")}</p>}
@@ -157,7 +189,7 @@ export default function ListingPage() {
 
       {isOpen && !mine && (
         <button className="btn block" onClick={contact} disabled={busy}>
-          {l.kind === "sell" ? t("interested") : t("i_have_one")}
+          {taxi ? t("join_taxi") : l.kind === "sell" ? t("interested") : t("i_have_one")}
         </button>
       )}
       {mine && isOpen && (
@@ -207,19 +239,19 @@ export default function ListingPage() {
     
       {more.length > 0 && (
         <>
-          <h2>{t("more_club", { club: l.club })}</h2>
-          {more.map((m) => (
-            <ListingCard key={m.id} l={m} />
-          ))}
+          <h2>{taxi ? t("taxi_near") : t("more_club", { club: l.club })}</h2>
+          {more.map((m) =>
+            taxi ? <TaxiCard key={m.id} l={m} /> : <ListingCard key={m.id} l={m} />
+          )}
         </>
       )}
 
       <div className="rules">
         <h3>{t("rules_title")}</h3>
         <ul>
-          <li>{t("rule1")}</li>
-          <li>{t("rule2")}</li>
-          <li>{t("rule3")}</li>
+          <li>{taxi ? t("taxi_rules1") : t("rule1")}</li>
+          <li>{taxi ? t("taxi_rules2") : t("rule2")}</li>
+          <li>{taxi ? t("taxi_rules3") : t("rule3")}</li>
         </ul>
       </div>
     </>

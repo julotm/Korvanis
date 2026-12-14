@@ -3,6 +3,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { supabase } from "@/lib/supabase";
 import { LANGS, Lang, useT } from "@/lib/i18n";
+import Logo from "./Logo";
 
 export default function Nav() {
   const [logged, setLogged] = useState<boolean | null>(null);
@@ -19,17 +20,15 @@ export default function Nav() {
   return (
     <header className="masthead">
       <div className="nav-in">
-        <Link href="/" className="nav-logo" aria-label="Korvanis">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/logo.svg" alt="Korvanis" />
+        <Link href="/" className="nav-logo" aria-label="Mitad">
+          <Logo />
         </Link>
         <nav className="nav-links">
-          <Link href="/">Tickets</Link>
-          <Link href="/map">{t("nav_map")}</Link>
+          <Link href="/taxi">{t("nav_taxi")}</Link>
+          <Link href="/soirees">{t("nav_party")}</Link>
           {logged ? (
             <>
-              <Link href="/new">{t("post")}</Link>
-              <Link href="/inbox">{t("inbox")}</Link>
+              <Link href="/inbox">{t("nav_messages")}</Link>
               <button className="link" onClick={() => supabase.auth.signOut()}>
                 {t("logout")}
               </button>

@@ -3,11 +3,12 @@ import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { supabase } from "@/lib/supabase";
-import { eur, fmtDate } from "@/lib/util";
+import { eur, fmtDate, Listing } from "@/lib/util";
 import { useT } from "@/lib/i18n";
 import { normalizePhone } from "@/lib/phone";
 import { notify } from "@/lib/notify";
 import BigTicket from "@/components/BigTicket";
+import TaxiTicket from "@/components/TaxiTicket";
 import PersonCard from "@/components/PersonCard";
 
 type Conv = {
@@ -17,7 +18,7 @@ type Conv = {
   other_id: string;
   owner_ok: boolean;
   other_ok: boolean;
-  listing: { club: string; event_name: string | null; event_date: string; price_cents: number; face_cents: number | null; quantity: number; kind: "sell" | "want" } | null;
+  listing: { club: string; event_name: string | null; event_date: string; price_cents: number; face_cents: number | null; quantity: number; kind: "sell" | "want"; category?: "club" | "taxi"; origin?: "santcugat" | "center" | null; direction?: "to_airport" | "from_airport" | null; depart_time?: string | null; terminal?: "T1" | "T2" | null } | null;
   owner: { pseudo: string } | null;
   other: { pseudo: string } | null;
 };
@@ -47,7 +48,7 @@ export default function Chat() {
     const { data: c } = await supabase
       .from("conversations")
       .select(
-        "*, listing:listings(club, event_name, event_date, price_cents, face_cents, quantity, kind), owner:profiles!conversations_owner_id_fkey(pseudo), other:profiles!conversations_other_id_fkey(pseudo)"
+        "*, listing:listings(club, event_name, event_date, price_cents, face_cents, quantity, kind, category, origin, direction, depart_time, terminal), owner:profiles!conversations_owner_id_fkey(pseudo), other:profiles!conversations_other_id_fkey(pseudo)"
       )
       .eq("id", id)
       .single();
@@ -170,7 +171,9 @@ export default function Chat() {
   const step = unlocked ? (reviewed ? 5 : 3) : myOk || theirOk ? 2 : 1;
   const waDigits = theirPhone ? theirPhone.replace("+", "") : "";
   const waText = encodeURIComponent(
-    t("wa_hello", { club: conv.listing?.club ?? "" })
+    conv.listing?.category === "taxi"
+      ? t("wa_hello_taxi")
+      : t("wa_hello", { club: conv.listing?.club ?? "" })
   );
 
   return (
@@ -178,7 +181,9 @@ export default function Chat() {
       <p>
         <Link href="/inbox">← {t("inbox")}</Link>
       </p>
-      {conv.listing && (
+      {conv.listing?.category === "taxi" ? (
+        <TaxiTicket l={{ ...conv.listing, id: conv.listing_id, user_id: conv.owner_id, note: null, status: "open", created_at: "" } as Listing} />
+      ) : conv.listing && (
         <BigTicket
           club={conv.listing.club}
           eventName={conv.listing.event_name}

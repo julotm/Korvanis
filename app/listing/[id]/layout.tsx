@@ -18,7 +18,7 @@ export async function generateMetadata({
     const sb = createClient(url, key);
     const { data } = await sb
       .from("listings")
-      .select("club, event_name, event_date, price_cents, kind")
+      .select("club, event_name, event_date, price_cents, kind, category, origin, direction, depart_time")
       .eq("id", id)
       .maybeSingle();
     if (!data) return {};
@@ -31,8 +31,15 @@ export async function generateMetadata({
       "en-GB",
       { weekday: "short", day: "numeric", month: "short" }
     );
+    if (data.category === "taxi") {
+      const place = data.origin === "santcugat" ? "Esade Sant Cugat" : "Barcelona centre";
+      const route = data.direction === "from_airport" ? `Airport → ${place}` : `${place} → Airport`;
+      const title = `Shared taxi: ${route} · ${date} ${String(data.depart_time).slice(0, 5)}`;
+      const description = "Split the taxi fare between Esade students on Mitad.";
+      return { title, description, openGraph: { title, description, images: ["/og.png"] } };
+    }
     const title = `${data.kind === "sell" ? "For sale" : "Wanted"}: ${data.event_name ? data.event_name + " · " : ""}${data.club} · ${date} · ${price}`;
-    const description = "Club tickets between students on Korvanis. No commission.";
+    const description = "Club tickets between students on Mitad. No commission.";
     return {
       title,
       description,

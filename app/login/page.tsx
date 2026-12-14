@@ -22,6 +22,13 @@ export default function Login() {
     setError("");
     setInfo("");
     setBusy(true);
+    const next = new URLSearchParams(window.location.search).get("next") || "/";
+    const dest = next.startsWith("/") && !next.startsWith("//") ? next : "/";
+    if (mode === "signup" && !email.trim().toLowerCase().endsWith("@alumni.esade.edu")) {
+      setError(t("esade_only"));
+      setBusy(false);
+      return;
+    }
     if (mode === "signup") {
       const p = pseudo.trim();
       if (p.length < 3 || p.length > 20) {
@@ -42,17 +49,21 @@ export default function Login() {
       });
       if (error) {
         setError(
-          error.message.includes("Database error") ? t("nick_taken") : error.message
+          error.message.includes("esade_only")
+            ? t("esade_only")
+            : error.message.includes("Database error")
+              ? t("nick_taken")
+              : error.message
         );
       } else if (!data.session) {
         setInfo(t("check_email"));
       } else {
-        router.push("/");
+        router.push(dest);
       }
     } else {
       const { error } = await supabase.auth.signInWithPassword({ email, password });
       if (error) setError(error.message);
-      else router.push("/");
+      else router.push(dest);
     }
     setBusy(false);
   }
@@ -61,6 +72,7 @@ export default function Login() {
     <>
       <h1>{mode === "signup" ? t("login_title_signup") : t("login_title_login")}</h1>
       <p className="sub">{t("login_sub")}</p>
+      {mode === "signup" && <p className="notice">{t("esade_hint")}</p>}
       <form onSubmit={submit}>
         {mode === "signup" && (
           <>
@@ -87,7 +99,7 @@ export default function Login() {
           </>
         )}
         <label>{t("email")}</label>
-        <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
+        <input type="email" placeholder="name@alumni.esade.edu" value={email} onChange={(e) => setEmail(e.target.value)} required />
         <label>{t("password")}</label>
         <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} minLength={6} required />
         {error && <p className="err">{error}</p>}

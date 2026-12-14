@@ -69,12 +69,12 @@ export async function POST(req: Request) {
       auth: { user: GMAIL_USER, pass: GMAIL_PASS },
     });
     await transporter.sendMail({
-      from: `Korvanis <${GMAIL_USER}>`,
+      from: `Mitad <${GMAIL_USER}>`,
       to,
       subject:
         kind === "new_conversation"
-          ? `${who} is interested — ${club} · Korvanis`
-          : `New message from ${who} — ${club} · Korvanis`,
+          ? `${who} is interested — ${club} · Mitad`
+          : `New message from ${who} — ${club} · Mitad`,
       text: [
         `${who} wrote to you about ${club}.`,
         `${who} t'a écrit à propos de ${club}.`,
@@ -82,7 +82,7 @@ export async function POST(req: Request) {
         "",
         link,
         "",
-        "Korvanis",
+        "Mitad",
       ].join("\n"),
     });
 
